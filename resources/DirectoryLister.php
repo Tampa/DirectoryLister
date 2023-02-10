@@ -13,10 +13,10 @@
  * @author Chris Kankiewicz (http://www.chriskankiewicz.com)
  * @copyright 2017 Chris Kankiewicz
  */
-class DirectoryLister {
-
+class DirectoryLister
+{
     // Define application version
-    const VERSION = '2.9.2';
+    const VERSION = '2.9.5';
 
     // Reserve some variables
     protected	$_themeName     = null;
@@ -34,9 +34,8 @@ class DirectoryLister {
     public function __construct() {
 
         // Set class directory constant
-        if(!defined('__DIR__')) {
+        if(!defined('__DIR__'))
             define('__DIR__', dirname(__FILE__));
-        }
 
         // Set application directory
         $this->_appDir = __DIR__;
@@ -48,47 +47,30 @@ class DirectoryLister {
         $configFile = $this->_appDir . '/config.php';
 
         // Set the config array to a global variable
-        if (file_exists($configFile)) {
+        if (file_exists($configFile)) 
             $this->_config = require_once($configFile);
-        } else {
+        else
             die('ERROR: Missing application config file at ' . $configFile);
-        }
-		
-		// Remove default config if present
-		$defaultConfig = $this->_appDir . '/default.config.php';
-		
-		if (file_exists($defaultConfig)) {
-            die('ERROR: Please configure the application by renaming default.config.php inside /resources to config.php and configuring the application parameters within!');
-        }
 		
 		// Load the log file
         $log = $this->_appDir . '/log';
 
 		// Set the config file to a global variable
 		if (file_exists($log))
-			if (is_writable($log)) {
+		{
+			if (is_writable($log))
 				$this->_logFile = $log;
-			} else {
+			else
 				$this->setSystemMessage('error', '<b>ERROR:</b> Unable to read log file');
-		} else {
+		}
+		else
 			touch($log);
-			if (file_exists($log) && is_writable($log)) {
-				$this->_logFile = $log;
-			} else {
-				$this->setSystemMessage('error', '<b>ERROR:</b> Unable to read/create log file');
-			}
-		}
-		
-		if (filesize($log) <= 0) {
-			$this->setSystemMessage('error', '<b>ERROR:</b> Log file empty!');
-		}
 
         // Set the file types array to a global variable
         $this->_fileTypes = require_once($this->_appDir . '/fileTypes.php');
 
         // Set the theme name
         $this->_themeName = $this->_config['theme_name'];
-
     }
 
      /**
@@ -98,11 +80,12 @@ class DirectoryLister {
      * @return true or false
      * @access public
      */
-    public function isZipEnabled() {
-        foreach ($this->_config['zip_disable'] as $disabledPath) {
-            if (fnmatch($disabledPath, $this->_directory)) {
+    public function isZipEnabled()
+	{
+        foreach ($this->_config['zip_disable'] as $disabledPath)
+		{
+            if (fnmatch($disabledPath, $this->_directory))
                 return false;
-            }
         }
         return $this->_config['zip_dirs'];
     }
@@ -113,22 +96,20 @@ class DirectoryLister {
      * @param string $directory Relative path of directory to list
      * @access public
      */
-    public function zipDirectory($directory) {
-
-        if ($this->_config['zip_dirs']) {
-
+    public function zipDirectory($directory)
+	{
+        if ($this->_config['zip_dirs'])
+		{
             // Cleanup directory path
             $directory = $this->setDirectoryPath($directory);
 
-            if ($directory != '.' && $this->_isHidden($directory)) {
+            if ($directory != '.' && $this->_isHidden($directory))
                 echo "Access denied.";
-            }
 
             $filename_no_ext = basename($directory);
 
-            if ($directory == '.') {
+            if ($directory == '.')
                 $filename_no_ext = $this->_config['home_label'];
-            }
 
             // We deliver a zip file
             header('Content-Type: archive/zip');
@@ -143,8 +124,8 @@ class DirectoryLister {
             $exclude_list = implode(' ', array_merge($this->_config['hidden_files'], array('index.php')));
             $exclude_list = str_replace("*", "\*", $exclude_list);
 
-            if ($this->_config['zip_stream']) {
-
+            if ($this->_config['zip_stream'])
+			{
                 // zip the stuff (dir and all in there) into the streamed zip file
                 $stream = popen('/usr/bin/zip -' . $this->_config['zip_compression_level'] . ' -r -q - * -x ' . $exclude_list, 'r');
 
@@ -152,9 +133,9 @@ class DirectoryLister {
                    fpassthru($stream);
                    fclose($stream);
                 }
-
-            } else {
-
+            }
+			else
+			{
                 // get a tmp name for the .zip
                 $tmp_zip = tempnam('tmp', 'tempzip') . '.zip';
 
@@ -171,12 +152,10 @@ class DirectoryLister {
 
                 // clean up the tmp zip file
                 unlink($tmp_zip);
-
             }
         }
     }
-
-
+	
     /**
      * Creates the directory listing and returns the formatted XHTML
      *
@@ -184,103 +163,97 @@ class DirectoryLister {
      * @return array Array of directory being listed
      * @access public
      */
-    public function listDirectory($directory, $by, $order) {
-
+    public function listDirectory($directory, $by, $order)
+	{
         // Set directory
         $directory = $this->setDirectoryPath($directory);
 
         // Set directory variable if left blank
-        if ($directory === null) {
+        if ($directory === null)
             $directory = $this->_directory;
-        }
 
         // Get the directory array
         $directoryArray = $this->_readDirectory($directory);
 	    
-	// Function to convert the bytes into kb, mb and so on
-	function formatSizeUnits($bytes)
-	{
-		if ($bytes >= 1073741824)
+		$int = 0;
+		
+		// Function to convert the bytes into kb, mb and so on
+		function formatSizeUnits($bytes)
 		{
-			$bytes = number_format($bytes / 1073741824, 2) . 'TB';
+			if ($bytes >= 1073741824)
+			{
+				$bytes = number_format($bytes / 1073741824, 2) . 'TB';
+			}
+			elseif ($bytes >= 1048576)
+			{
+				$bytes = number_format($bytes / 1048576, 2) . 'GB';
+			}
+			elseif ($bytes >= 1024)
+			{
+				$bytes = number_format($bytes / 1024, 2) . 'MB';
+			}
+			elseif ($bytes > 1)
+			{
+				$bytes = $bytes . 'KB';
+			}
+			elseif ($bytes == 1)
+			{
+				$bytes = $bytes . 'KB';
+			}
+			else
+			{
+				$bytes = 'null';
+			}
+			return $bytes;
 		}
-		elseif ($bytes >= 1048576)
-		{
-			$bytes = number_format($bytes / 1048576, 2) . 'GB';
-		}
-		elseif ($bytes >= 1024)
-		{
-			$bytes = number_format($bytes / 1024, 2) . 'MB';
-		}
-		elseif ($bytes > 1)
-		{
-			$bytes = $bytes . 'KB';
-		}
-		elseif ($bytes == 1)
-		{
-			$bytes = $bytes . 'KB';
-		}
-		else
-		{
-			$bytes = 'null';
-		}
-		return $bytes;
-	}
 	    
-	$int = 0;
-	    
-	// Go through the array where there are folders and figure out their size
-	foreach($directoryArray as &$entries)
-	{
-		if ($entries["file_size"] == "-" && isset($entries["name"]))
+		// Go through the array where there are folders and figure out their size
+		foreach($directoryArray as &$entries)
 		{
-			$f = "./".$entries["file_path"];
-			$io = popen ( '/usr/bin/du -sk ' . "\"".$f."\"", 'r' );
-			$size = fgets ( $io, 4096);
-			$size = substr ( $size, 0, strpos ( $size, "\t" ) );
-			pclose ( $io );
-			$entries["file_size"] = formatSizeUnits($size);
+			if ($entries["file_size"] == "-" && isset($entries["name"]))
+			{
+				$f = "./".$entries["file_path"];
+				$io = popen ( '/usr/bin/du -sk ' . "\"".$f."\"", 'r' );
+				$size = fgets ( $io, 4096);
+				$size = substr ( $size, 0, strpos ( $size, "\t" ) );
+				pclose ( $io );
+				$entries["file_size"] = formatSizeUnits($size);
+			}
+			$int++;
 		}
-		$int++;
-	}
 
         // Return the array
-        function sortBy($a, $b, $attr){
+        function sortBy($a, $b, $attr)
+		{
             return strcmp (strtolower($a[$attr]), strtolower($b[$attr]));
         }
 		
 		// Just do the sorting on its own
-		function doSort($tosortArray, $by, $order){
-			
-			switch ($by) {
-            case 'lastModified':
-                uasort($tosortArray, function($a, $b){
-                    return sortBy($a,$b,'mod_time');
-                });
-                break;
-            case 'size':
-                uasort($tosortArray, function($a, $b){
-                    return sortBy($a,$b,'file_size');
-                });
-                break;
-            case 'name':
-            default:
-                uasort($tosortArray, function($a, $b){
-                    return sortBy($a,$b,'name');
-                });
-                break;
+		function doSort($tosortArray, $by, $order)
+		{
+			switch ($by)
+			{
+				case 'lastModified':
+					uasort($tosortArray, function($a, $b){return sortBy($a,$b,'mod_time');});
+					break;
+				case 'size':
+					uasort($tosortArray, function($a, $b){return sortBy($a,$b,'file_size');});
+					break;
+				case 'name':
+				default:
+					uasort($tosortArray, function($a, $b){return sortBy($a,$b,'name');});
+					break;
 			}
 			
-			if($order == 'desc'){
+			if($order == 'desc')
 				$tosortArray = array_reverse($tosortArray, true);
-			}
 			
 			return $tosortArray;
 		}
 		// Test if there is a parent directory, if so remove first then sort
 		
-		if (isset($directoryArray[".."])){
-			
+		if (isset($directoryArray[".."]))
+		{
 			$parent = $directoryArray[".."];
 			$parent = array('..' => $parent);
 			unset($directoryArray[".."]);
@@ -289,11 +262,9 @@ class DirectoryLister {
 			
 			$sortedarray = $parent + $sortedarray;
 		}
-		else{
-			
+		else
 			$sortedarray = doSort($directoryArray, $by, $order);
-		}			
-		
+
         return $sortedarray;
     }
 
@@ -305,12 +276,11 @@ class DirectoryLister {
      * @return array Array of breadcrumbs
      * @access public
      */
-    public function listBreadcrumbs($directory = null) {
-
+    public function listBreadcrumbs($directory = null)
+	{
         // Set directory variable if left blank
-        if ($directory === null) {
+        if ($directory === null)
             $directory = $this->_directory;
-        }
 
         // Explode the path into an array
         $dirArray = explode('/', $directory);
@@ -324,10 +294,10 @@ class DirectoryLister {
         // Generate breadcrumbs
         $dirPath  = null;
 
-        foreach ($dirArray as $key => $dir) {
-
-            if ($dir != '.') {
-
+        foreach ($dirArray as $key => $dir) 
+		{
+            if ($dir != '.')
+			{
                 // Build the directory path
                 $dirPath = is_null($dirPath) ? $dir : $dirPath . '/' .  $dir;
 
@@ -338,11 +308,8 @@ class DirectoryLister {
                     'link' => $link,
                     'text' => $dir
                 );
-
             }
-
         }
-
         // Return the breadcrumb array
         return $breadcrumbsArray;
     }
@@ -355,27 +322,19 @@ class DirectoryLister {
      * @return boolean Returns true if directory contains a valid index file, false if not
      * @access public
      */
-    public function containsIndex($dirPath) {
-
+    public function containsIndex($dirPath)
+	{
         // Check if links_dirs_with_index is enabled
         if ($this->linksDirsWithIndex()) {
 
             // Check if directory contains an index file
-            foreach ($this->_config['index_files'] as $indexFile) {
-
-                if (file_exists($dirPath . '/' . $indexFile)) {
-
+            foreach ($this->_config['index_files'] as $indexFile)
+			{
+                if (file_exists($dirPath . '/' . $indexFile)) 
                     return true;
-
-                }
-
             }
-
         }
-
-
         return false;
-
     }
 
 
@@ -385,14 +344,13 @@ class DirectoryLister {
      * @return string Path of the listed directory
      * @access public
      */
-    public function getListedPath() {
-
+    public function getListedPath()
+	{
         // Build the path
-        if ($this->_directory == '.') {
+        if ($this->_directory == '.')
             $path = $this->_appURL;
-        } else {
+        else
             $path = $this->_appURL . $this->_directory;
-        }
 
         // Return the path
         return $path;
@@ -405,7 +363,8 @@ class DirectoryLister {
      * @return string Theme name
      * @access public
      */
-    public function getThemeName() {
+    public function getThemeName()
+	{
         // Return the theme name
         return $this->_config['theme_name'];
     }
@@ -417,7 +376,8 @@ class DirectoryLister {
      * @return boolean Returns true if in config is enabled open links in another window, false if not
      * @access public
      */
-    public function externalLinksNewWindow() {
+    public function externalLinksNewWindow()
+	{
         return $this->_config['external_links_new_window'];
     }
 
@@ -441,18 +401,21 @@ class DirectoryLister {
      * @return string Path to theme
      * @access public
      */
-    public function getThemePath($absolute = false) {
-        if ($absolute) {
+    public function getThemePath($absolute = false)
+	{
+        if ($absolute)
+		{
             // Set the theme path
             $themePath = $this->_appDir . '/themes/' . $this->_themeName;
-        } else {
+        }
+		else
+		{
             // Get relative path to application dir
             $realtivePath = $this->_getRelativePath(getcwd(), $this->_appDir);
 
             // Set the theme path
             $themePath = $realtivePath . '/themes/' . $this->_themeName;
         }
-
         return $themePath;
     }
 
@@ -463,12 +426,12 @@ class DirectoryLister {
      * @return array|bool Array of error messages or false
      * @access public
      */
-    public function getSystemMessages() {
-        if (isset($this->_systemMessage) && is_array($this->_systemMessage)) {
+    public function getSystemMessages()
+	{
+        if (isset($this->_systemMessage) && is_array($this->_systemMessage))
             return $this->_systemMessage;
-        } else {
-            return false;
-        }
+        
+		return false; 
     }
 
 
@@ -479,8 +442,8 @@ class DirectoryLister {
      * @return string Human-readable file size
      * @access public
      */
-    function getFileSize($filePath) {
-
+    function getFileSize($filePath)
+	{
         // Get file size
         $bytes = filesize($filePath);
 
@@ -494,7 +457,6 @@ class DirectoryLister {
         $fileSize = sprintf('%.2f', $bytes / pow(1024, $factor)) . $sizes[$factor];
 
         return $fileSize;
-
     }
 
 
@@ -505,36 +467,32 @@ class DirectoryLister {
      * @return array Array of file hashes
      * @access public
      */
-    public function getFileHash($filePath) {
-
+    public function getFileHash($filePath)
+	{
         // Placeholder array
         $hashArray = array();
 
 		// Verify file path exists and is a directory
-        if (!file_exists($filePath)) {
-            return json_encode($hashArray);
-        }
+        if (!file_exists($filePath))
+            return json_encode($hashArray); 
 
         // Prevent access to hidden files
-        if ($this->_isHidden($filePath)) {
+        if ($this->_isHidden($filePath))
             return json_encode($hashArray);
-        }
 
         // Prevent access to parent folders
-        if (strpos($filePath, '<') !== false || strpos($filePath, '>') !== false
-        || strpos($filePath, '..') !== false || strpos($filePath, '/') === 0) {
+        if (strpos($filePath, '<') !== false || strpos($filePath, '>') !== false || strpos($filePath, '..') !== false || strpos($filePath, '/') === 0)
             return json_encode($hashArray);
-        }
 
         // Prevent hashing if file is too big
-        if (filesize($filePath) > $this->_config['hash_size_limit']) {
-
+        if (filesize($filePath) > $this->_config['hash_size_limit'])
+		{
             // Notify user that file is too large
             $hashArray['md5']  = '[ File size exceeds threshold ]';
             $hashArray['sha1'] = '[ File size exceeds threshold ]';
-
-        } else {
-
+        }
+		else
+		{
             // Generate file hashes
             $hashArray['md5']  = hash_file('md5', $filePath);
             $hashArray['sha1'] = hash_file('sha1', $filePath);
@@ -547,7 +505,6 @@ class DirectoryLister {
 
         // Return the data
         return $hashArray;
-
     }
 
 
@@ -558,13 +515,12 @@ class DirectoryLister {
      * @return string Sanitizd path to directory
      * @access public
      */
-    public function setDirectoryPath($path = null) {
-
+    public function setDirectoryPath($path = null)
+	{
         // Set the directory global variable
         $this->_directory = $this->_setDirectoryPath($path);
 
         return $this->_directory;
-
     }
 
     /**
@@ -573,7 +529,8 @@ class DirectoryLister {
      * @return string Sanitizd path to directory
      * @access public
      */
-    public function getDirectoryPath() {
+    public function getDirectoryPath()
+	{
         return $this->_directory;
     }
 
@@ -586,12 +543,12 @@ class DirectoryLister {
      * @return bool true on success
      * @access public
      */
-    public function setSystemMessage($type, $text) {
+    public function setSystemMessage($type, $text)
+	{
 
         // Create empty message array if it doesn't already exist
-        if (isset($this->_systemMessage) && !is_array($this->_systemMessage)) {
+        if (isset($this->_systemMessage) && !is_array($this->_systemMessage))
             $this->_systemMessage = array();
-        }
 
         // Set the error message
         $this->_systemMessage[] = array(
@@ -608,7 +565,8 @@ class DirectoryLister {
      * @return download number
      * @access public
      */
-    public function getTotalDownloads() {
+    public function getTotalDownloads()
+	{
         // Get fresh download count data
         $dllog = $this->_read_log();
 
@@ -625,7 +583,8 @@ class DirectoryLister {
      * @return bandwidth
      * @access public
      */	
-	public function getTotalBandwidth() {
+	public function getTotalBandwidth()
+	{
         // Get fresh download count data
         $dllog = $this->_read_log();
 
@@ -655,8 +614,8 @@ class DirectoryLister {
      * @return size
      * @access public
      */
-    public function getTotalSize() {
-        
+    public function getTotalSize()
+	{
 		// Fetch size of most parent directory		
 		$f = './';
 		$io = popen ( '/usr/bin/du -sk ' . $f, 'r' );
@@ -665,7 +624,7 @@ class DirectoryLister {
 		pclose ( $io );
 		$totalsize = formatSizeUnits($size);
 		return $totalsize;
-    }
+    }	
 
     /**
      * Validates and returns the directory path
@@ -674,12 +633,11 @@ class DirectoryLister {
      * @return string Directory path to be listed
      * @access protected
      */
-    protected function _setDirectoryPath($dir) {
-
+    protected function _setDirectoryPath($dir)
+	{
         // Check for an empty variable
-        if (empty($dir) || $dir == '.') {
+        if (empty($dir) || $dir == '.') 
             return '.';
-        }
 
         // Eliminate double slashes
         while (strpos($dir, '//')) {
@@ -687,12 +645,12 @@ class DirectoryLister {
         }
 
         // Remove trailing slash if present
-        if(substr($dir, -1, 1) == '/') {
+        if(substr($dir, -1, 1) == '/')
             $dir = substr($dir, 0, -1);
-        }
 
         // Verify file path exists and is a directory
-        if (!file_exists($dir) || !is_dir($dir)) {
+        if (!file_exists($dir) || !is_dir($dir))
+		{
             // Set the error message
             $this->setSystemMessage('danger', '<b>ERROR:</b> File path does not exist');
 
@@ -701,7 +659,8 @@ class DirectoryLister {
         }
 
         // Prevent access to hidden files
-        if ($this->_isHidden($dir)) {
+        if ($this->_isHidden($dir))
+		{
             // Set the error message
             $this->setSystemMessage('danger', '<b>ERROR:</b> Access denied');
 
@@ -710,14 +669,16 @@ class DirectoryLister {
         }
 
         // Prevent access to parent folders
-        if (strpos($dir, '<') !== false || strpos($dir, '>') !== false
-        || strpos($dir, '..') !== false || strpos($dir, '/') === 0) {
+        if (strpos($dir, '<') !== false || strpos($dir, '>') !== false || strpos($dir, '..') !== false || strpos($dir, '/') === 0)
+		{
             // Set the error message
             $this->setSystemMessage('danger', '<b>ERROR:</b> An invalid path string was detected');
 
             // Set the directory to web root
             return '.';
-        } else {
+        }
+		else
+		{
             // Should stop all URL wrappers (Thanks to Hexatex)
             $directoryPath = $dir;
         }
@@ -749,58 +710,58 @@ class DirectoryLister {
 
 
         // Read files/folders from the directory
-        foreach ($files as $file) {
-
-            if ($file != '.') {
-
+        foreach ($files as $file)
+		{
+            if ($file != '.')
+			{
                 // Get files relative path
                 $relativePath = $directory . '/' . $file;
 
-                if (substr($relativePath, 0, 2) == './') {
+                if (substr($relativePath, 0, 2) == './')
                     $relativePath = substr($relativePath, 2);
-                }
 
                 // Don't check parent dir if we're in the root dir
-                if ($this->_directory == '.' && $file == '..'){
-
+                if ($this->_directory == '.' && $file == '..')
+				{
                     continue;
-
-                } else {
-
+                }
+				else
+				{
                     // Get files absolute path
                     $realPath = realpath($relativePath);
 
                     // Determine file type by extension
-                    if (is_dir($realPath)) {
+                    if (is_dir($realPath))
+					{
                         $iconClass = 'fa-folder';
                         $sort = 1;
-                    } else {
+                    }
+					else
+					{
                         // Get file extension
                         $fileExt = strtolower(pathinfo($realPath, PATHINFO_EXTENSION));
 
-                        if (isset($this->_fileTypes[$fileExt])) {
+                        if (isset($this->_fileTypes[$fileExt]))
                             $iconClass = $this->_fileTypes[$fileExt];
-                        } else {
+						else
                             $iconClass = $this->_fileTypes['blank'];
-                        }
-
+                        
                         $sort = 2;
                     }
-
                 }
 
-                if ($file == '..') {
-
-                    if ($this->_directory != '.') {
+                if ($file == '..')
+				{
+                    if ($this->_directory != '.')
+					{
                         // Get parent directory path
                         $pathArray = explode('/', $relativePath);
                         unset($pathArray[count($pathArray)-1]);
                         unset($pathArray[count($pathArray)-1]);
                         $directoryPath = implode('/', $pathArray);
 
-                        if (!empty($directoryPath)) {
+                        if (!empty($directoryPath))
                             $directoryPath = '?dir=' . $directoryPath;
-                        }
 
                         // Add file info to the array
                         $directoryArray['..'] = array(
@@ -813,20 +774,18 @@ class DirectoryLister {
                             'sort'       => 0
                         );
                     }
-					
 					// Now actually build the array of folders and files
-
-                } elseif (!$this->_isHidden($relativePath)) {
-
+                } 
+				elseif (!$this->_isHidden($relativePath)) 
+				{
                     // Add all non-hidden files to the array
-                    if ($this->_directory != '.' || $file != 'index.php') {
-
+                    if ($this->_directory != '.' || $file != 'index.php')
+					{
 						// Get download counts
-						if (@array_key_exists($relativePath,$dllog)) {				
+						if (@array_key_exists($relativePath,$dllog))				
 							$downloads = $dllog[$relativePath];
-						} else {
+						else
 							$downloads = '0';
-						}
 
                         // Build the file path
                         $urlPath = implode('/', array_map('rawurlencode', explode('/', $relativePath)));
@@ -847,10 +806,8 @@ class DirectoryLister {
                             'sort'       => $sort
                         );
                     }
-
                 }
             }
-
         }
 
         // Sort the array
@@ -859,27 +816,27 @@ class DirectoryLister {
 
         // Return the array
         return $sortedArray;
-
     }
 
 	// Function to read the log file, and return an array as (filename => downloads)
 	private function _read_log()
 	{
+		$path = __DIR__;
+		
 		// Declare Array for holding data read from log file
-				
 		$downloads = array();
 		
-		$file = fopen("resources/log","r");	
+		$file = $path."/log";
 			
 		// Get file contents into array
-		$downloads = unserialize(fread($file,filesize("resources/log")));
-			
-		fclose($file);
+		$log_content = unserialize(file_get_contents($file));
 		
-		ksort($downloads); // Sorting it in alphabetical order of key
-		
+		if ($log_content != null && $log_content != "" && $log_content != " " && count($log_content) != 0)
+		{
+			$downloads = $log_content;
+			ksort($downloads); // Sorting it in alphabetical order of key
+		}		
 		return $downloads;
-		
 	}
 
     /**
@@ -891,7 +848,8 @@ class DirectoryLister {
      * @return array
      * @access protected
      */
-    protected function _arraySort($array, $sortMethod, $reverse = false) {
+    protected function _arraySort($array, $sortMethod, $reverse = false)
+	{
         // Create empty arrays
         $sortedArray = array();
         $finalArray  = array();
@@ -899,7 +857,8 @@ class DirectoryLister {
         // Create new array of just the keys and sort it
         $keys = array_keys($array);
 
-        switch ($sortMethod) {
+        switch ($sortMethod)
+		{
             case 'asort':
                 asort($keys);
                 break;
@@ -979,7 +938,6 @@ class DirectoryLister {
 
         // Return sorted array
         return $finalArray;
-
     }
 
 
@@ -990,34 +948,28 @@ class DirectoryLister {
      * @return boolean Returns true if file is in hidden array, false if not
      * @access protected
      */
-    protected function _isHidden($filePath) {
-
+    protected function _isHidden($filePath)
+	{
         // Add dot files to hidden files array
-        if ($this->_config['hide_dot_files']) {
+        if ($this->_config['hide_dot_files'])
+		{
 
             $this->_config['hidden_files'] = array_merge(
                 $this->_config['hidden_files'],
                 array('.*', '*/.*')
             );
-
         }
 	    
-	//Add .desc to hidden file permanently so it can be used for message box
-	$this->_config['hidden_files'] = array_merge($this->_config['hidden_files'], array('*.desc'));
+		//Add .desc to hidden file permanently so it can be used for message box
+		$this->_config['hidden_files'] = array_merge($this->_config['hidden_files'], array('*.desc'));
 
         // Compare path array to all hidden file paths
-        foreach ($this->_config['hidden_files'] as $hiddenPath) {
-
-            if (fnmatch($hiddenPath, $filePath)) {
-
-                return true;
-
-            }
-
+        foreach ($this->_config['hidden_files'] as $hiddenPath) 
+		{
+            if (fnmatch($hiddenPath, $filePath))
+				return true;
         }
-
         return false;
-
     }
 
 
@@ -1027,35 +979,31 @@ class DirectoryLister {
      * @return string The application URL
      * @access protected
      */
-    protected function _getAppUrl() {
-
+    protected function _getAppUrl()
+	{
         // Get the server protocol
-        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
             $protocol = 'https://';
-        } else {
+        else
             $protocol = 'http://';
-        }
 
         // Get the server hostname
-        if (isset($_SERVER['HTTP_X_FORWARDED_HOST'])) {
+        if (isset($_SERVER['HTTP_X_FORWARDED_HOST']))
 	        $host = $_SERVER['HTTP_X_FORWARDED_HOST'];
-	    } else {
+	    else
 	        $host = $_SERVER['HTTP_HOST'];
-	    }
 
         // Get the URL path
         $pathParts = pathinfo($_SERVER['PHP_SELF']);
         $path      = $pathParts['dirname'];
 
         // Remove backslash from path (Windows fix)
-        if (substr($path, -1) == '\\') {
+        if (substr($path, -1) == '\\')
             $path = substr($path, 0, -1);
-        }
 
         // Ensure the path ends with a forward slash
-        if (substr($path, -1) != '/') {
+        if (substr($path, -1) != '/')
             $path = $path . '/';
-        }
 
         // Build the application URL
         $appUrl = $protocol . $host . $path;
@@ -1070,23 +1018,21 @@ class DirectoryLister {
      * @return string just the main folder of the application
      * @access public
      */
-    public function GetBasePath() {
-		
-	$pathParts = pathinfo($_SERVER['PHP_SELF']);
+    public function GetBasePath()
+	{
+		$pathParts = pathinfo($_SERVER['PHP_SELF']);
         $path      = $pathParts['dirname'];
 
         // Remove backslash from path (Windows fix)
-        if (substr($path, -1) == '\\') {
+        if (substr($path, -1) == '\\')
             $path = substr($path, 0, -1);
-        }
 
         // Ensure the path ends with a forward slash
-        if (substr($path, -1) != '/') {
+        if (substr($path, -1) != '/')
             $path = $path . '/';
-        }
 		
-	// Return just the path the system is in
-	return $path;
+		// Return just the path the system is in
+		return $path;
     }
 	
     /**
@@ -1097,8 +1043,8 @@ class DirectoryLister {
      * @return string $relativePath Relative path from $fromPath to $toPath
      * @access protected
      */
-    protected function _getRelativePath($fromPath, $toPath) {
-
+    protected function _getRelativePath($fromPath, $toPath)
+	{
         // Define the OS specific directory separator
         if (!defined('DS')) define('DS', DIRECTORY_SEPARATOR);
 
@@ -1113,16 +1059,14 @@ class DirectoryLister {
         // Remove last fromPath array element if it's empty
         $x = count($fromPathArray) - 1;
 
-        if(!trim($fromPathArray[$x])) {
+        if(!trim($fromPathArray[$x]))
             array_pop($fromPathArray);
-        }
 
         // Remove last toPath array element if it's empty
         $x = count($toPathArray) - 1;
 
-        if(!trim($toPathArray[$x])) {
+        if(!trim($toPathArray[$x]))
             array_pop($toPathArray);
-        }
 
         // Get largest array count
         $arrayMax = max(count($fromPathArray), count($toPathArray));
@@ -1133,25 +1077,23 @@ class DirectoryLister {
         $key = 1;
 
         // Generate array of the path differences
-        while ($key <= $arrayMax) {
-
+        while ($key <= $arrayMax)
+		{
             // Get to path variable
             $toPath = isset($toPathArray[$key]) ? $toPathArray[$key] : null;
 
             // Get from path variable
             $fromPath = isset($fromPathArray[$key]) ? $fromPathArray[$key] : null;
 
-            if ($toPath !== $fromPath || $samePath !== true) {
-
+            if ($toPath !== $fromPath || $samePath !== true)
+			{
                 // Prepend '..' for every level up that must be traversed
-                if (isset($fromPathArray[$key])) {
+                if (isset($fromPathArray[$key]))
                     array_unshift($diffArray, '..');
-                }
 
                 // Append directory name for every directory that must be traversed
-                if (isset($toPathArray[$key])) {
+                if (isset($toPathArray[$key]))
                     $diffArray[] = $toPathArray[$key];
-                }
 
                 // Directory paths have diverged
                 $samePath = false;
@@ -1166,7 +1108,5 @@ class DirectoryLister {
 
         // Return the relative path
         return $relativePath;
-
     }
-
 }

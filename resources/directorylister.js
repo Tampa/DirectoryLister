@@ -1,5 +1,48 @@
-$(document).ready(function() {
-    
+$(document).ready(function()
+{
+	//Light/Dark Toggle logic is here
+	var checkbox = document.querySelector('#switch');
+	var dark_theme = false;
+		
+	//Cookie
+	//Cookie for our switch is here and we will use it to set our theme
+	let cookie = readCookie('checkbox');
+	if (cookie == "true") {
+		dark_theme = true;
+		console.log("You want dark theme, you get Dark theme :)");
+	}
+	else {
+		console.log("Dark theme is nice and your eyes don't hurt when looking at it at night :)")
+	}
+	if(dark_theme == true)
+	{
+		checkbox.setAttribute('checked', '');
+        document.documentElement.setAttribute('data-theme', 'dark')
+    }
+	else
+	{
+		checkbox.removeAttribute('checked');
+        document.documentElement.setAttribute('data-theme', 'light')
+    }
+    checkbox.addEventListener('change', function() {
+        if(this.checked) {
+			writeCookie('checkbox', true, 3);
+            trans()
+            document.documentElement.setAttribute('data-theme', 'dark')
+        } else {
+			writeCookie('checkbox', false, 3);
+            trans()
+            document.documentElement.setAttribute('data-theme', 'light')
+        }
+    })
+
+    let trans = () => {
+        document.documentElement.classList.add('transition');
+        window.setTimeout(() => {
+            document.documentElement.classList.remove('transition')
+        }, 1000)
+    }
+	
     //Grabbing the url bits from the location, messy, but works
 	try {
 		var currentdir = window.location.href.split("=")[1].split("&by")[0]; //if directory doesn't have = everything fails
@@ -78,46 +121,22 @@ $(document).ready(function() {
         event.preventDefault();
 
     });
-	
-	//Light/Dark Toggle logic is here
-	var checkbox = document.querySelector('#switch');
-		
-	//Cookie
-	//Cookie for our switch is here and we will use it to set our theme
-	let cookie = readCookie('checkbox');
-	if (cookie == "true") {
-		checkbox.setAttribute('checked', '');
-		console.log("You want dark theme, you get Dark theme :)");
-	}
-	else {
-		checkbox.removeAttribute('checked');
-		console.log("Dark theme is nice and your eyes don't hurt when looking at it at night :)")
-	}
-	if(checkbox.checked) {
-            document.documentElement.setAttribute('data-theme', 'dark')
-        } else {
-            document.documentElement.setAttribute('data-theme', 'light')
-        }
-    checkbox.addEventListener('change', function() {
-        if(this.checked) {
-			writeCookie('checkbox', true, 3);
-            trans()
-            document.documentElement.setAttribute('data-theme', 'dark')
-        } else {
-			writeCookie('checkbox', false, 3);
-            trans()
-            document.documentElement.setAttribute('data-theme', 'light')
-        }
-    })
-
-        let trans = () => {
-            document.documentElement.classList.add('transition');
-            window.setTimeout(() => {
-                document.documentElement.classList.remove('transition')
-            }, 1000)
-        }
-
 });
+
+function fadeIn()
+{
+	var fade = document.getElementById("body");
+	var opacity = 0;
+	var intervalID = setInterval(function() {
+	
+		if (opacity < 1) {
+			opacity = opacity + 0.1
+			fade.style.opacity = opacity;
+		} else {
+			clearInterval(intervalID);
+		}
+	}, 200);
+}
 
 function showHideTopLink(elTop) {
     if($('#page-navbar').offset().top + $('#page-navbar').height() >= elTop) {
