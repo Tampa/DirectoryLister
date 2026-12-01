@@ -821,21 +821,29 @@ class DirectoryLister
 	// Function to read the log file, and return an array as (filename => downloads)
 	private function _read_log()
 	{
-		$path = __DIR__;
-		
 		// Declare Array for holding data read from log file
 		$downloads = array();
 		
-		$file = $path."/log";
-			
-		// Get file contents into array
-		$log_content = unserialize(file_get_contents($file));
-		
-		if ($log_content != null && $log_content != "" && $log_content != " " && count($log_content) != 0)
+		try
 		{
-			$downloads = $log_content;
-			ksort($downloads); // Sorting it in alphabetical order of key
-		}		
+			$length = filesize("resources/log");
+			if ($length > 0)
+			{
+				$file = fopen("resources/log","r");
+			
+				// Get file contents into array
+				$downloads = unserialize(fread($file, $length));
+			
+				fclose($file);
+			}
+		}
+		catch (Exception $e)
+		{
+			echo "Log read failed";
+		}
+		
+		ksort($downloads); // Sorting it in alphabetical order of key
+		
 		return $downloads;
 	}
 
